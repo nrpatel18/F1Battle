@@ -19,18 +19,14 @@ Deploy both backend and frontend on **Render** for a single-platform solution.
 
 5. **Environment Variables**:
    ```
-   F1_CACHE_DIR=/opt/render/project/src/cache
+   F1_USERNAME=your-f1-account-email
+   F1_PASSWORD=your-f1-account-password
    CORS_ORIGINS=https://f1-battle-frontend.onrender.com
    ```
    (Update CORS after frontend deploys)
 
-6. **Enable Persistent Disk** (for FastF1 cache):
-   - Go to "Settings" → "Persistent Disk"
-   - Mount at `/opt/render/project/src/cache`
-   - Size: 1GB (free tier) or more
-
-7. Click "Create Web Service"
-8. Copy your backend URL (e.g., `https://f1-battle-backend.onrender.com`)
+6. Click "Create Web Service"
+7. Copy your backend URL (e.g., `https://f1-battle-backend.onrender.com`)
 
 ### Step 2: Deploy Frontend
 
