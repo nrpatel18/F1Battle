@@ -48,7 +48,8 @@ pip install -r requirements.txt
 
 4. Create `.env` file (optional, defaults are set):
 ```env
-F1_CACHE_DIR=./f1_cache
+F1_USERNAME=your-f1-account-email
+F1_PASSWORD=your-f1-account-password
 CORS_ORIGINS=http://localhost:3000
 ```
 
@@ -112,7 +113,8 @@ Both platforms support GitHub integration for automatic deployments.
 - First session load takes 30-60 seconds (FastF1 downloads data)
 - Position data is required for 3D visualization
 - Some sessions may not have complete telemetry data
-- Cache directory stores downloaded F1 data for faster subsequent loads
+- There is no caching: every request loads data live from FastF1
+- Lap timing and telemetry come from Formula 1's timing API, which requires an F1 TV account (F1 TV Access or higher). Set `F1_USERNAME` and `F1_PASSWORD` on the backend, or lap data will not load
 
 ## License
 

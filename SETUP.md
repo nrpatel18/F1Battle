@@ -73,7 +73,7 @@ The app will be available at `http://localhost:3000`
 ### Backend Issues
 
 - **Import errors**: Make sure you're in the virtual environment and all dependencies are installed
-- **FastF1 cache errors**: Delete the `f1_cache` directory and try again
+- **"Could not load lap timing data"**: Set `F1_USERNAME` and `F1_PASSWORD` (an F1 TV Access account or higher) in `backend/.env`
 - **Port already in use**: Change the port in the uvicorn command or kill the process using port 8000
 
 ### Frontend Issues
@@ -86,7 +86,7 @@ The app will be available at `http://localhost:3000`
 
 - **No drivers found**: Some sessions may not have complete data. Try a different session or year
 - **Position data missing**: Not all sessions have position data. Race and Qualifying sessions are most reliable
-- **Slow loading**: First load takes time as FastF1 downloads data. Subsequent loads are cached
+- **Slow loading**: Every request downloads the session live from FastF1, so loads take a while
 
 ## Production Deployment
 

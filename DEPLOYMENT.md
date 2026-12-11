@@ -30,21 +30,15 @@ This guide will help you deploy the F1 Telemetry Battle application to productio
    - Go to the "Variables" tab
    - Add:
      ```
-     F1_CACHE_DIR=/app/cache
+     F1_USERNAME=your-f1-account-email
+     F1_PASSWORD=your-f1-account-password
      CORS_ORIGINS=https://your-frontend-url.vercel.app
      ```
    - **Important**: 
      - Railway automatically sets `PORT` - don't add it manually
      - **For now, use the placeholder URL above** - you'll update this in Step 3 after deploying the frontend
 
-5. **Enable Persistent Storage** (Optional but Recommended):
-   - **Note**: Volumes may not be available on Railway's free tier or may be in a different location
-   - **Without volumes**: The app will still work, but FastF1 cache will be lost on each restart (slower first loads)
-   - **With volumes**: Cache persists between restarts (faster subsequent loads)
-   - If available: Go to "Settings" → "Volumes" → Create volume at `/app/cache`
-   - **You can skip this step** - the app works fine without it, just slower on first requests
-
-6. **Get Your Backend URL**:
+5. **Get Your Backend URL**:
    - Railway will provide a URL like `https://your-app.railway.app`
    - Copy this URL - you'll need it for the frontend
 
@@ -153,18 +147,15 @@ If you prefer Render over Railway:
    - **Build Command**: `pip install -r requirements.txt`
    - **Start Command**: `uvicorn app.main:app --host 0.0.0.0 --port $PORT`
    - **Environment Variables**:
-     - `F1_CACHE_DIR=/opt/render/project/src/cache`
+     - `F1_USERNAME=your-f1-account-email`
+     - `F1_PASSWORD=your-f1-account-password`
      - `CORS_ORIGINS=https://your-frontend.vercel.app`
-
-4. **Enable Persistent Disk** (for cache):
-   - Go to "Settings" → "Persistent Disk"
-   - Mount at `/opt/render/project/src/cache`
 
 ## Troubleshooting
 
 ### Backend Issues
 
-- **Cache not persisting**: Ensure persistent storage/volumes are enabled
+- **"Could not load lap timing data"**: Set `F1_USERNAME` and `F1_PASSWORD` (an F1 TV Access account or higher) on the backend
 - **CORS errors**: Check that `CORS_ORIGINS` includes your frontend URL
 - **Slow first load**: Normal - FastF1 downloads data on first session load
 

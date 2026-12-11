@@ -1,26 +1,55 @@
 import fastf1
+from fastf1.exceptions import DataNotLoadedError
 import pandas as pd
 import numpy as np
 import os
 from typing import List, Dict, Optional
 from datetime import timedelta
-from functools import lru_cache
 import time
 
+# Every request goes straight to the live FastF1 data sources.
+# FastF1 enables an on-disk cache by default, so switch both of its
+# cache stages (HTTP responses and parsed API data) off explicitly.
+fastf1.Cache.set_disabled()
+
+
+class F1DataUnavailableError(Exception):
+    """Raised when FastF1 could not pull the data needed for a request."""
+
+
 class F1Service:
-    def __init__(self, cache_dir: str = "./f1_cache"):
-        self.cache_dir = cache_dir
-        # Create cache directory if it doesn't exist
-        os.makedirs(cache_dir, exist_ok=True)
-        fastf1.Cache.enable_cache(cache_dir)
-        # In-memory cache for frequently accessed data
-        self._driver_cache = {}
-        self._session_cache = {}
-    
-    def _get_cache_key(self, year: int, round_num: int, session: str) -> str:
-        """Generate cache key for session data."""
-        return f"{year}_{round_num}_{session}"
-    
+    def _load_session(self, year: int, round_num: int, session: str, *, laps: bool, telemetry: bool):
+        """Load a session live from FastF1 and make sure data actually arrived.
+
+        FastF1's Session.load() does not raise when a download fails; it logs
+        a warning and leaves the data empty. Check what came back so failures
+        surface with a clear message instead of a DataNotLoadedError later.
+        """
+        start_time = time.time()
+        session_obj = fastf1.get_session(year, round_num, session)
+        session_obj.load(laps=laps, telemetry=telemetry, weather=False, messages=False)
+
+        if laps:
+            try:
+                lap_count = len(session_obj.laps)
+            except DataNotLoadedError:
+                lap_count = 0
+            if lap_count == 0:
+                raise F1DataUnavailableError(self._no_timing_data_message())
+
+        print(f"Loaded {year} round {round_num} {session} live from FastF1 "
+              f"in {time.time() - start_time:.2f}s")
+        return session_obj
+
+    @staticmethod
+    def _no_timing_data_message() -> str:
+        if not (os.getenv("F1_USERNAME") and os.getenv("F1_PASSWORD")):
+            return ("FastF1 could not load lap timing data. Formula 1's timing API "
+                    "now requires an F1 TV account: set the F1_USERNAME and "
+                    "F1_PASSWORD environment variables on the backend.")
+        return ("FastF1 could not load lap timing data for this session. Check the "
+                "backend logs for the FastF1 warnings (sign-in or network errors).")
+
     def get_sessions(self, year: int) -> List[Dict]:
         """Get all Grand Prix sessions for a given year."""
         try:
@@ -41,21 +70,10 @@ class F1Service:
             return []
     
     def get_drivers(self, year: int, round: int, session: str) -> List[Dict]:
-        """Get all drivers for a specific session with caching."""
-        cache_key = self._get_cache_key(year, round, session)
-        
-        # Check in-memory cache first
-        if cache_key in self._driver_cache:
-            print(f"Cache hit for drivers: {cache_key}")
-            return self._driver_cache[cache_key]
-        
-        print(f"Cache miss for drivers: {cache_key}, loading from FastF1...")
-        start_time = time.time()
-        
+        """Get all drivers for a specific session, loaded live from FastF1."""
         try:
-            session_obj = fastf1.get_session(year, round, session)
-            session_obj.load()
-            
+            session_obj = self._load_session(year, round, session, laps=False, telemetry=False)
+
             drivers = []
             driver_info = session_obj.drivers
             
@@ -80,12 +98,6 @@ class F1Service:
                     print(f"Error processing driver {driver_num}: {e}")
                     continue
             
-            # Cache the result
-            self._driver_cache[cache_key] = drivers
-            
-            load_time = time.time() - start_time
-            print(f"Loaded {len(drivers)} drivers in {load_time:.2f}s")
-            
             return drivers
         except Exception as e:
             print(f"Error fetching drivers: {e}")
@@ -101,9 +113,8 @@ class F1Service:
     ) -> Optional[Dict]:
         """Get complete race visualization data for two drivers."""
         try:
-            session_obj = fastf1.get_session(year, round, session)
-            session_obj.load()
-            
+            session_obj = self._load_session(year, round, session, laps=True, telemetry=True)
+
             # Get fastest laps for both drivers
             # Accept both string and int driver numbers (FastF1 expects int)
             try:
@@ -273,8 +284,10 @@ class F1Service:
                     "corners": corners
                 }
             }
+        except F1DataUnavailableError:
+            raise
         except Exception as e:
-            error_msg = f"Error fetching race data: {str(e)}"
+            error_msg = str(e)
             print(error_msg)
             import traceback
             traceback.print_exc()
